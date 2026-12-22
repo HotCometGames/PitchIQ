@@ -15,37 +15,66 @@ type LoadState = {
   loading: boolean;
 };
 
+function readParam(sp: URLSearchParams | null, key: string): string | null {
+  // Prefer Next.js search params, but fall back to window.location for static export/hydration edge cases.
+  const fromSp = sp?.get(key);
+  if (fromSp) return fromSp;
+  if (typeof window !== "undefined") {
+    const fromWindow = new URLSearchParams(window.location.search).get(key);
+    if (fromWindow) return fromWindow;
+  }
+  return null;
+}
+
 export default function MatchLoader() {
   const sp = useSearchParams();
-  const matchId = Number(sp.get("id"));
-  const c = sp.get("c") ? Number(sp.get("c")) : undefined;
-  const s = sp.get("s") ? Number(sp.get("s")) : undefined;
+
+  const idRaw = readParam(sp, "id");
+  const cRaw = readParam(sp, "c");
+  const sRaw = readParam(sp, "s");
+  const matchId = Number(idRaw);
+  const c = cRaw ? Number(cRaw) : undefined;
+  const s = sRaw ? Number(sRaw) : undefined;
 
   const [state, setState] = useState<LoadState>({ meta: null, events: [], frames: [], error: null, loading: true });
 
   useEffect(() => {
-    if (!Number.isFinite(matchId) || matchId <= 0) {
-      // defer to avoid synchronous setState lint rule inside effect body
-      queueMicrotask(() => setState({ meta: null, events: [], frames: [], error: "No match ID provided. Open a match from the match browser.", loading: false }));
+    // Re-read from window on mount in case search params weren't available during initial render.
+    const idFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") : null;
+    const cFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("c") : null;
+    const sFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("s") : null;
+
+    const effectiveId = Number(idRaw ?? idFromWindow);
+    const effectiveC = (cRaw ?? cFromWindow) ? Number(cRaw ?? cFromWindow) : undefined;
+    const effectiveS = (sRaw ?? sFromWindow) ? Number(sRaw ?? sFromWindow) : undefined;
+
+    if (!Number.isFinite(effectiveId) || effectiveId <= 0) {
+      queueMicrotask(() => setState({
+        meta: null, events: [], frames: [],
+        error: "No match ID provided. Open a match from the match browser.",
+        loading: false
+      }));
       return;
     }
+
     let cancelled = false;
     queueMicrotask(() => setState((prev) => ({ ...prev, loading: true, error: null })));
+
     async function load() {
       try {
-        const [events, frames] = await Promise.all([getEvents(matchId), getThreeSixty(matchId)]);
+        const [events, frames] = await Promise.all([getEvents(effectiveId), getThreeSixty(effectiveId)]);
 
         let meta: MatchMeta | null = null;
-        if (c && s) {
+        if (effectiveC && effectiveS) {
           try {
-            const [matches, comps] = await Promise.all([getMatches(c, s), getCompetitions()]);
-            const m = matches.find((x) => x.match_id === matchId);
-            const comp = comps.find((cc) => cc.competition_id === c && cc.season_id === s);
+            const [matches, comps] = await Promise.all([getMatches(effectiveC, effectiveS), getCompetitions()]);
+            const m = matches.find((x) => x.match_id === effectiveId);
+            const comp = comps.find((cc) => cc.competition_id === effectiveC && cc.season_id === effectiveS);
             if (m) {
               meta = {
-                matchId, competitionId: c, seasonId: s,
+                matchId: effectiveId, competitionId: effectiveC, seasonId: effectiveS,
                 competitionName: comp?.competition_name || "Competition",
-                seasonName: comp?.season_name || String(s),
+                seasonName: comp?.season_name || String(effectiveS),
                 homeTeam: m.home_team.home_team_name,
                 awayTeam: m.away_team.away_team_name,
                 homeScore: m.home_score, awayScore: m.away_score,
@@ -59,20 +88,33 @@ export default function MatchLoader() {
           const home = events[0]?.team?.name || "Home";
           const away = events.find((e) => e.team?.name !== home)?.team?.name || "Away";
           meta = {
-            matchId, competitionId: c || 0, seasonId: s || 0,
-            competitionName: "Match", seasonName: "",
-            homeTeam: home, awayTeam: away, homeScore: 0, awayScore: 0, matchDate: "", stage: "",
+            matchId: effectiveId,
+            competitionId: effectiveC || 0,
+            seasonId: effectiveS || 0,
+            competitionName: "Match",
+            seasonName: "",
+            homeTeam: home,
+            awayTeam: away,
+            homeScore: 0,
+            awayScore: 0,
+            matchDate: "",
+            stage: "",
           };
         }
 
         if (!cancelled) setState({ meta, events, frames, error: null, loading: false });
       } catch (e) {
-        if (!cancelled) setState({ meta: null, events: [], frames: [], error: e instanceof Error ? e.message : "Failed to load match data.", loading: false });
+        if (!cancelled) setState({
+          meta: null, events: [], frames: [],
+          error: e instanceof Error ? e.message : "Failed to load match data.",
+          loading: false
+        });
       }
     }
+
     load();
     return () => { cancelled = true; };
-  }, [matchId, c, s]);
+  }, [idRaw, cRaw, sRaw]);
 
   if (state.loading) {
     return (
