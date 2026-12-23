@@ -69,7 +69,10 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
   const [selectedAltKey, setSelectedAltKey] = useState<string | null>(null); // key is "eventId|x,y" 
   const [showMissedOnly, setShowMissedOnly] = useState(false);
   const [activeTab, setActiveTab] = useState<"analysis" | "players" | "team">("analysis");
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackMs, setPlaybackMs] = useState(1000);
   const listRef = useRef<HTMLDivElement>(null);
+  const playTimerRef = useRef<number | null>(null);
 
   const frameMap = useMemo(() => {
     const m = new Map<string, ThreeSixty>();
@@ -229,11 +232,51 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
     }
   }
 
-  // scroll selected into view in list
+  // Auto-play through the filtered event stream.
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (filteredEvents.length === 0) return;
+
+    playTimerRef.current = window.setInterval(() => {
+      setSelectedEventId((current) => {
+        const idx = current ? filteredEvents.findIndex((e) => e.id === current) : -1;
+        const nextIdx = idx < 0 ? 0 : idx + 1;
+        if (nextIdx >= filteredEvents.length) {
+          // stop at end
+          window.setTimeout(() => setIsPlaying(false), 0);
+          return current ?? filteredEvents[filteredEvents.length - 1]?.id ?? null;
+        }
+        return filteredEvents[nextIdx].id;
+      });
+    }, playbackMs);
+
+    return () => {
+      if (playTimerRef.current) {
+        window.clearInterval(playTimerRef.current);
+        playTimerRef.current = null;
+      }
+    };
+  }, [isPlaying, playbackMs, filteredEvents]);
+
+  // If filters remove the current selection, keep playback stable by stopping at end/empty.
+  useEffect(() => {
+    if (isPlaying && filteredEvents.length === 0) setIsPlaying(false);
+  }, [isPlaying, filteredEvents.length]);
+
+  // Keep the selected row visible inside the event list without scrolling the page.
   useEffect(() => {
     if (!effectiveSelectedId || !listRef.current) return;
-    const el = listRef.current.querySelector(`[data-event-id="${CSS.escape(effectiveSelectedId)}"]`);
-    if (el) el.scrollIntoView({ block: "nearest" });
+    const container = listRef.current;
+    const el = container.querySelector(`[data-event-id="${CSS.escape(effectiveSelectedId)}"]`) as HTMLElement | null;
+    if (!el) return;
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const padding = 8;
+    if (eRect.top < cRect.top + padding) {
+      container.scrollTop -= (cRect.top + padding - eRect.top);
+    } else if (eRect.bottom > cRect.bottom - padding) {
+      container.scrollTop += (eRect.bottom - cRect.bottom + padding);
+    }
   }, [effectiveSelectedId]);
 
   const attackingRight = true; // keep consistent; StatsBomb coords assume 0->120 is attack direction for team in possession in that frame
@@ -284,12 +327,12 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
       </div>
 
       {/* Main workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-4 md:gap-5 items-start">
         {/* Left: Pitch + timeline */}
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="panel overflow-hidden">
             <div className="panel-header">
-              <div>
+              <div className="min-w-0">
                 <p className="label mb-1">Tactical replay</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium text-[#eef4f8]">
@@ -300,39 +343,77 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {selectedAnalysis?.missed && <span className="pill pill-amber">Missed opportunity</span>}
                 {selectedAnalysis && !selectedAnalysis.missed && <span className="pill pill-green">Good decision</span>}
                 {selectedEvent && !selectedAnalysis && isPassEvent(selectedEvent) && <span className="pill pill-muted">No 360 frame</span>}
               </div>
             </div>
-            <div className="p-4">
-              <Pitch
-                freezeFrame={selectedEvent?._360?.freeze_frame}
-                ballLocation={selectedEvent?.location}
-                actualTarget={selectedEvent?.pass?.end_location}
-                alternatives={selectedAnalysis?.alternatives || []}
-                selectedAlternative={selectedAlt}
-                showAlternatives={!!selectedAnalysis}
-                onSelectAlternative={(opt) => setSelectedAltKey(`${effectiveSelectedId}|${opt.targetLocation[0]},${opt.targetLocation[1]}`)}
-                attackingRight={attackingRight}
-              />
+            <div className="p-3 sm:p-4">
+              <div className="w-full overflow-x-auto">
+                <div className="min-w-[320px] md:min-w-0">
+                  <Pitch
+                    freezeFrame={selectedEvent?._360?.freeze_frame}
+                    ballLocation={selectedEvent?.location}
+                    actualTarget={selectedEvent?.pass?.end_location}
+                    alternatives={selectedAnalysis?.alternatives || []}
+                    selectedAlternative={selectedAlt}
+                    showAlternatives={!!selectedAnalysis}
+                    onSelectAlternative={(opt) => setSelectedAltKey(`${effectiveSelectedId}|${opt.targetLocation[0]},${opt.targetLocation[1]}`)}
+                    attackingRight={attackingRight}
+                  />
+                </div>
+              </div>
               <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <button className="btn" onClick={() => go(-1)} aria-label="Previous event">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button className="btn" onClick={() => { setIsPlaying(false); go(-1); }} aria-label="Previous event">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                     Prev
                   </button>
-                  <button className="btn" onClick={() => go(1)} aria-label="Next event">
+                  <button
+                    className={`btn ${isPlaying ? "btn-primary" : ""}`}
+                    onClick={() => {
+                      if (!isPlaying && selectedIndexInFiltered >= filteredEvents.length - 1 && filteredEvents.length > 0) {
+                        setSelectedEventId(filteredEvents[0].id);
+                      }
+                      setIsPlaying((v) => !v);
+                    }}
+                    aria-label={isPlaying ? "Pause autoplay" : "Play autoplay"}
+                    aria-pressed={isPlaying}
+                    title={isPlaying ? "Pause" : "Play through events automatically"}
+                  >
+                    {isPlaying ? (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 6h2.5v12H8zM13.5 6H16v12h-2.5z" fill="currentColor"/></svg>
+                    ) : (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5l11 7-11 7V5z" fill="currentColor"/></svg>
+                    )}
+                    {isPlaying ? "Pause" : "Play"}
+                  </button>
+                  <button className="btn" onClick={() => { setIsPlaying(false); go(1); }} aria-label="Next event">
                     Next
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                   </button>
-                  <button className="btn btn-primary" onClick={goToNextMissed}>
+                  <button className="btn" onClick={() => { setIsPlaying(false); goToNextMissed(); }}>
                     Next missed opportunity
                   </button>
+                  <label className="inline-flex items-center gap-2 text-xs text-[#93a4b6] ml-1">
+                    <span className="whitespace-nowrap">Speed</span>
+                    <select
+                      value={String(playbackMs)}
+                      onChange={(e) => setPlaybackMs(Number(e.target.value))}
+                      className="!w-auto !py-1.5 !px-2 !text-xs"
+                      aria-label="Playback speed"
+                    >
+                      <option value="2000">0.5x (2s)</option>
+                      <option value="1000">1x (1s)</option>
+                      <option value="700">1.5x (0.7s)</option>
+                      <option value="400">2.5x (0.4s)</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="text-xs text-[#7f93a6]">
                   {selectedIndexInFiltered >= 0 ? `${selectedIndexInFiltered + 1} / ${filteredEvents.length}` : `0 / ${filteredEvents.length}`} events in view
+                  {isPlaying ? <span className="ml-2 text-[#8fe7b8]">• Playing</span> : null}
                 </div>
               </div>
             </div>
@@ -355,7 +436,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const ratio = (e.clientX - rect.left) / rect.width;
                 const idx = Math.min(filteredEvents.length - 1, Math.max(0, Math.floor(ratio * filteredEvents.length)));
-                if (filteredEvents[idx]) setSelectedEventId(filteredEvents[idx].id);
+                if (filteredEvents[idx]) { setIsPlaying(false); setSelectedEventId(filteredEvents[idx].id); }
               }}
               role="slider"
               aria-label="Match timeline"
@@ -371,7 +452,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                   title="Missed opportunity"
                   className="timeline-marker"
                   style={{ left: `${m.pct}%`, background: "#f5c76a" }}
-                  onClick={(ev) => { ev.stopPropagation(); setSelectedEventId(m.id); }}
+                  onClick={(ev) => { ev.stopPropagation(); setIsPlaying(false); setSelectedEventId(m.id); }}
                 />
               ))}
             </div>
@@ -422,7 +503,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                   <button
                     key={e.id}
                     data-event-id={e.id}
-                    onClick={() => setSelectedEventId(e.id)}
+                    onClick={() => { setIsPlaying(false); setSelectedEventId(e.id); }}
                     className={`w-full text-left px-4 py-2.5 border-b border-[#141d26] flex items-center gap-3 hover:bg-[#141d27] transition-colors ${selected ? "bg-[#162432] border-l-2 border-l-[#5ee6a0]" : "border-l-2 border-l-transparent"}`}
                   >
                     <span className="font-mono text-[11px] text-[#6f8296] w-[42px] shrink-0">{fmtTime(e)}</span>
@@ -454,7 +535,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
           </div>
         </div>
         {/* Right: Analysis panel */}
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0 xl:sticky xl:top-20 self-start">
           <div className="panel overflow-hidden">
             <div className="border-b border-[#1c2833] px-4 pt-3 flex gap-1">
               {([
