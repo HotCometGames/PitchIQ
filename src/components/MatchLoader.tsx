@@ -16,7 +16,6 @@ type LoadState = {
 };
 
 function readParam(sp: URLSearchParams | null, key: string): string | null {
-  // Prefer Next.js search params, but fall back to window.location for static export/hydration edge cases.
   const fromSp = sp?.get(key);
   if (fromSp) return fromSp;
   if (typeof window !== "undefined") {
@@ -32,14 +31,12 @@ export default function MatchLoader() {
   const idRaw = readParam(sp, "id");
   const cRaw = readParam(sp, "c");
   const sRaw = readParam(sp, "s");
-  const matchId = Number(idRaw);
-  const c = cRaw ? Number(cRaw) : undefined;
-  const s = sRaw ? Number(sRaw) : undefined;
+  void Number(cRaw);
+  void Number(sRaw);
 
   const [state, setState] = useState<LoadState>({ meta: null, events: [], frames: [], error: null, loading: true });
 
   useEffect(() => {
-    // Re-read from window on mount in case search params weren't available during initial render.
     const idFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") : null;
     const cFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("c") : null;
     const sFromWindow = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("s") : null;
@@ -118,13 +115,13 @@ export default function MatchLoader() {
 
   if (state.loading) {
     return (
-      <div className="mx-auto max-w-[1700px] px-5 py-10">
+      <div className="mx-auto max-w-[1600px] px-5 py-10">
         <div className="panel p-8">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-full border-2 border-[#2a6b4a] border-t-[#5ee6a0] animate-spin" />
+            <div className="w-9 h-9 rounded-full border-2 border-[#d8d7d1] border-t-[#1f5c3f] animate-spin" />
             <div>
-              <p className="text-[#eef4f8] font-medium">Loading match data…</p>
-              <p className="text-sm text-[#7f93a6] mt-1">Fetching event stream and 360 freeze frames from StatsBomb Open Data. This can take a moment for large matches.</p>
+              <p className="text-[#1f2421] font-medium">Loading match data…</p>
+              <p className="text-sm text-[#6a726d] mt-1">Fetching the event stream and 360 freeze frames from StatsBomb Open Data.</p>
             </div>
           </div>
         </div>
@@ -134,11 +131,11 @@ export default function MatchLoader() {
 
   if (state.error || !state.meta) {
     return (
-      <div className="mx-auto max-w-[1200px] px-5 py-10">
+      <div className="mx-auto max-w-[1100px] px-5 py-10">
         <div className="panel p-6">
-          <h1 className="text-xl font-semibold text-[#f1f6fa] mb-2">Could not load match</h1>
-          <p className="text-[#ffb3b3] mb-4">{state.error || "Unknown error"}</p>
-          <p className="text-sm text-[#8ea0b2] mb-4">This match may not have public data available in the StatsBomb Open Data repository, or the request was blocked by the browser/network.</p>
+          <h1 className="text-xl font-semibold text-[#1f2421] mb-2">Could not load match</h1>
+          <p className="text-[#a34238] mb-4">{state.error || "Unknown error"}</p>
+          <p className="text-sm text-[#5f6762] mb-4">This match may not have public data available in the StatsBomb Open Data repository, or the request was blocked by the browser/network.</p>
           <Link href="/" className="btn btn-primary">Back to match browser</Link>
         </div>
       </div>

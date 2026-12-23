@@ -5,13 +5,13 @@ export default function MatchPage() {
   return (
     <main className="flex-1">
       <Suspense fallback={
-        <div className="mx-auto max-w-[1700px] px-5 py-10">
+        <div className="mx-auto max-w-[1600px] px-5 py-10">
           <div className="panel p-8">
             <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full border-2 border-[#2a6b4a] border-t-[#5ee6a0] animate-spin" />
+              <div className="w-9 h-9 rounded-full border-2 border-[#d8d7d1] border-t-[#1f5c3f] animate-spin" />
               <div>
-                <p className="text-[#eef4f8] font-medium">Loading match…</p>
-                <p className="text-sm text-[#7f93a6] mt-1">Preparing tactical replay.</p>
+                <p className="text-[#1f2421] font-medium">Loading match…</p>
+                <p className="text-sm text-[#6a726d] mt-1">Preparing the replay.</p>
               </div>
             </div>
           </div>

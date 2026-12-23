@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Anton, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 
@@ -13,17 +13,23 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const display = Anton({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
-  title: "PitchIQ — Tactical Passing Analysis",
+  title: "PitchIQ — The Pass. The Option.",
   description:
-    "AI-powered soccer tactical analysis platform. Identify missed passing opportunities, evaluate decision-making, and explore real match data with StatsBomb 360.",
+    "Replay real football matches with StatsBomb 360 data. See the pass that was played and the options that were on.",
 };
 
 function NavLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="px-3 py-2 text-sm text-[#9aa8b7] hover:text-[#e6edf3] transition-colors rounded-md hover:bg-white/[0.04]"
+      className="px-1 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#4f4f49] hover:text-[#111] transition-colors"
     >
       {label}
     </Link>
@@ -34,52 +40,48 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <header className="sticky top-0 z-50 border-b border-[#1d2a36] bg-[#0b1117]/92 backdrop-blur-md">
-          <div className="mx-auto max-w-[1600px] px-5 h-14 flex items-center justify-between gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#163d2a] border border-[#2a6b4a] text-[#5ee6a0]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="1.5" />
-                  <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
+        <header className="sticky top-0 z-50 border-b border-[#111] bg-[#f5f2ea]/96 backdrop-blur-[2px]">
+          <div className="mx-auto max-w-[1680px] px-5 md:px-8 h-[60px] flex items-center justify-between gap-6">
+            <Link href="/" className="flex items-baseline gap-3 group">
+              <span className="display text-[28px] leading-none text-[#111] tracking-[-0.02em]">
+                PitchIQ
               </span>
-              <span className="font-semibold tracking-tight text-[15px] text-[#eef4f8]">
-                Pitch<span className="text-[#5ee6a0]">IQ</span>
-              </span>
-              <span className="hidden sm:inline ml-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-[#6f8296] border border-[#243242] rounded px-1.5 py-0.5">
-                Tactical Analysis
+              <span className="hidden sm:inline text-[10px] font-semibold tracking-[0.18em] uppercase text-[#6f6f68]">
+                Passing Decision Review
               </span>
             </Link>
-            <nav className="flex items-center gap-1">
+            <nav className="flex items-center gap-5 sm:gap-7">
               <NavLink href="/" label="Matches" />
-              <NavLink href="/model" label="Model & Method" />
+              <NavLink href="/model" label="Method" />
               <a
                 href="https://github.com/statsbomb/open-data"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-2 px-3 py-2 text-sm text-[#7f91a3] hover:text-[#c8d6e2] transition-colors flex items-center gap-1.5"
+                className="hidden md:inline-flex px-1 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#4f4f49] hover:text-[#111] transition-colors items-center gap-2"
               >
-                <span className="hidden md:inline">StatsBomb Open Data</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="opacity-70" aria-hidden="true">
-                  <path d="M7 17L17 7M7 7h10v10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                Data
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" className="opacity-70" aria-hidden="true">
+                  <path d="M7 17L17 7M7 7h10v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
                 </svg>
               </a>
             </nav>
           </div>
         </header>
-        <div className="flex-1 flex flex-col">{children}</div>
-        <footer className="border-t border-[#18222d] py-5 px-5 text-xs text-[#6f8296]">
-          <div className="mx-auto max-w-[1600px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <p>
-              <span className="text-[#8ea0b2]">PitchIQ</span> uses real event and 360 positional data from{" "}
-              <a className="text-[#8fb7a0] hover:underline" href="https://github.com/statsbomb/open-data" target="_blank" rel="noopener noreferrer">StatsBomb Open Data</a>.
-              Model outputs are estimates, not recorded outcomes.
-            </p>
-            <p className="text-[#5f7183]">Built for tactical review &amp; decision-making analysis.</p>
+        <div className="flex-1 flex flex-col relative z-10">{children}</div>
+        <footer className="border-t border-[#111] py-6 px-5 md:px-8 text-[11px] tracking-[0.04em] text-[#5f5f58] relative z-10">
+          <div className="mx-auto max-w-[1680px] flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-[#111] font-semibold tracking-[0.12em] uppercase">PitchIQ</p>
+              <p>
+                Built on{" "}
+                <a className="text-[#111] underline decoration-[#c8c4ba] underline-offset-4 hover:decoration-[#e54b2e]" href="https://github.com/statsbomb/open-data" target="_blank" rel="noopener noreferrer">StatsBomb Open Data</a>.
+                Model scores are estimates, not recorded outcomes.
+              </p>
+            </div>
+            <p className="text-[#6f6f68] uppercase tracking-[0.1em]">Match data © StatsBomb</p>
           </div>
         </footer>
       </body>
