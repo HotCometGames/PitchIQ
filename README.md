@@ -20,7 +20,7 @@ It replays professional matches with **StatsBomb Open Data + 360 positional free
 - **Estimated (model):** completion probability, xT gain, tactical value, and missed-opportunity flags.
 - **Hypothetical:** alternative passes are not actual match outcomes.
 
-See the in-app **Model & Method** page for details.
+See the in-app **Method** page for details.
 
 ## Tech Stack
 

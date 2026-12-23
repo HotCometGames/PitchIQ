@@ -156,7 +156,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 
   const selectedAlt: PassOption | null = useMemo(() => {
     if (!selectedAnalysis) return null;
-    const prefix = selectedEventId + "|";
+    const prefix = effectiveSelectedId + "|";
     if (selectedAltKey && selectedAltKey.startsWith(prefix)) {
       const raw = selectedAltKey.slice(prefix.length);
       const found = selectedAnalysis.alternatives.find((a) => `${a.targetLocation[0]},${a.targetLocation[1]}` === raw);
@@ -232,10 +232,11 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
     }
   }
 
+  const effectiveIsPlaying = isPlaying && filteredEvents.length > 0;
+
   // Auto-play through the filtered event stream.
   useEffect(() => {
-    if (!isPlaying) return;
-    if (filteredEvents.length === 0) return;
+    if (!effectiveIsPlaying) return;
 
     playTimerRef.current = window.setInterval(() => {
       setSelectedEventId((current) => {
@@ -256,12 +257,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
         playTimerRef.current = null;
       }
     };
-  }, [isPlaying, playbackMs, filteredEvents]);
-
-  // If filters remove the current selection, keep playback stable by stopping at end/empty.
-  useEffect(() => {
-    if (isPlaying && filteredEvents.length === 0) setIsPlaying(false);
-  }, [isPlaying, filteredEvents.length]);
+  }, [effectiveIsPlaying, playbackMs, filteredEvents]);
 
   // Keep the selected row visible inside the event list without scrolling the page.
   useEffect(() => {
@@ -284,46 +280,57 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
   // StatsBomb 360 freeze frames are oriented so the team in possession attacks left-to-right (0 to 120).
 
   return (
-    <div className="mx-auto max-w-[1700px] px-4 sm:px-5 py-5">
+    <div className="mx-auto max-w-[1680px] px-5 md:px-8 py-6 md:py-8">
       {/* Match header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6 pb-5 border-b border-[#dddbd4]">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-[#6a726d] mb-2">
-            <Link href="/" className="hover:text-[#1f2421] transition-colors underline decoration-transparent hover:decoration-[#bfbeb8] underline-offset-2">Matches</Link>
-            <span className="text-[#b0b5b1]">/</span>
-            <span>{meta.competitionName} {meta.seasonName}</span>
-            {meta.stage && <><span className="text-[#b0b5b1]">/</span><span>{meta.stage}</span></>}
-          </div>
-          <h1 className="serif text-[30px] md:text-[40px] leading-[1.1] tracking-[-0.02em] text-[#1f2421]">
-            <span>{meta.homeTeam}</span>
-            <span className="mx-3 text-[#1f5c3f] font-mono stat-value text-[0.82em]">{meta.homeScore}–{meta.awayScore}</span>
-            <span>{meta.awayTeam}</span>
-          </h1>
-          <p className="mt-2 text-sm text-[#5f6762]">
-            {meta.matchDate ? new Date(meta.matchDate + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }) : "Match"}
-            <span className="mx-2 text-[#b0b5b1]">·</span>
-            <span>{meta.stage || "Match replay"}</span>
-            <span className="mx-2 text-[#b0b5b1]">·</span>
-            <span>StatsBomb open data (360)</span>
-          </p>
+      <div className="border-b border-[#111] pb-6 mb-6">
+        <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.16em] uppercase text-[#6f6f68] mb-5">
+          <Link href="/" className="hover:text-[#111] transition-colors">Matches</Link>
+          <span className="text-[#b8b4aa]">/</span>
+          <span>{meta.competitionName} {meta.seasonName}</span>
+          {meta.stage && <><span className="text-[#b8b4aa]">/</span><span>{meta.stage}</span></>}
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
-          <div className="min-w-[72px]">
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#6a726d]">Passes</div>
-            <div className="text-[22px] font-semibold text-[#1f2421] stat-value mt-0.5 font-mono">{summary.totalPasses}</div>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-end">
+          <div className="xl:col-span-7">
+            <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#e54b2e] mb-3 flex items-center gap-3">
+              <span className="inline-block w-8 h-[2px] bg-[#e54b2e]"></span>
+              Replay / 360 Analysis
+            </p>
+            <h1 className="display text-[clamp(40px,6vw,92px)] text-[#111] leading-[0.9]">
+              <span className="block">{meta.homeTeam}</span>
+              <span className="block text-[#6f6f68]">
+                <span className="text-[#e54b2e] font-mono tracking-[-0.04em]" style={{fontFamily:'var(--font-geist-mono)'}}>{meta.homeScore}–{meta.awayScore}</span>
+                <span className="mx-3 md:mx-4">/</span>
+                <span className="text-[#111]">{meta.awayTeam}</span>
+              </span>
+            </h1>
+            <p className="mt-4 text-[13px] tracking-[0.02em] text-[#5f5f58]">
+              {meta.matchDate ? new Date(meta.matchDate + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }) : "Match"}
+              <span className="mx-2 text-[#b8b4aa]">/</span>
+              <span>StatsBomb Open Data + 360 freeze frames</span>
+            </p>
           </div>
-          <div className="min-w-[90px]">
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#6a726d]">With 360</div>
-            <div className="text-[22px] font-semibold text-[#1f2421] stat-value mt-0.5 font-mono">{summary.analyzedPasses}</div>
-          </div>
-          <div className="min-w-[90px]">
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#6a726d]">Flagged</div>
-            <div className="text-[22px] font-semibold text-[#8a4b12] stat-value mt-0.5 font-mono">{summary.missed}</div>
-          </div>
-          <div className="min-w-[100px]">
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#6a726d]">Value gap</div>
-            <div className="text-[22px] font-semibold text-[#8a4b12] stat-value mt-0.5 font-mono">{summary.missedValue.toFixed(1)}</div>
-            <div className="text-[10px] text-[#747d77]">cumulative model score</div>
+          <div className="xl:col-span-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-4 border border-[#111]">
+              <div className="px-4 py-3 border-r border-b sm:border-b-0 border-[#d6d2c8]">
+                <div className="text-[10px] tracking-[0.14em] uppercase text-[#6f6f68] font-bold">Passes</div>
+                <div className="text-[28px] font-semibold text-[#111] stat-value mt-1">{summary.totalPasses}</div>
+              </div>
+              <div className="px-4 py-3 sm:border-r border-b sm:border-b-0 border-[#d6d2c8]">
+                <div className="text-[10px] tracking-[0.14em] uppercase text-[#6f6f68] font-bold">Analyzed</div>
+                <div className="text-[28px] font-semibold text-[#111] stat-value mt-1">{summary.analyzedPasses}</div>
+                <div className="text-[10px] text-[#6f6f68] tracking-[0.04em]">with 360</div>
+              </div>
+              <div className="px-4 py-3 border-r border-[#d6d2c8]">
+                <div className="text-[10px] tracking-[0.14em] uppercase text-[#6f6f68] font-bold">Missed</div>
+                <div className="text-[28px] font-semibold text-[#e54b2e] stat-value mt-1">{summary.missed}</div>
+                <div className="text-[10px] text-[#6f6f68] tracking-[0.04em]">opportunities</div>
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-[10px] tracking-[0.14em] uppercase text-[#6f6f68] font-bold">Value gap</div>
+                <div className="text-[28px] font-semibold text-[#e54b2e] stat-value mt-1">{summary.missedValue.toFixed(1)}</div>
+                <div className="text-[10px] text-[#6f6f68] tracking-[0.04em]">model score</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -337,11 +344,11 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
               <div className="min-w-0">
                 <p className="label mb-1">Tactical replay</p>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-[#1f2421]">
+                  <span className="text-sm font-medium text-[#111]">
                     {selectedEvent ? eventLabel(selectedEvent) : "Select an event"}
                   </span>
                   {selectedEvent && (
-                    <span className="text-xs text-[#6a726d] font-mono">{fmtTime(selectedEvent)} · P{selectedEvent.period} · {selectedEvent.team?.name}</span>
+                    <span className="text-xs text-[#6f6f68] font-mono">{fmtTime(selectedEvent)} · P{selectedEvent.period} · {selectedEvent.team?.name}</span>
                   )}
                 </div>
               </div>
@@ -373,23 +380,23 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                     Prev
                   </button>
                   <button
-                    className={`btn ${isPlaying ? "btn-primary" : ""}`}
+                    className={`btn ${effectiveIsPlaying ? "btn-primary" : ""}`}
                     onClick={() => {
-                      if (!isPlaying && selectedIndexInFiltered >= filteredEvents.length - 1 && filteredEvents.length > 0) {
+                      if (!effectiveIsPlaying && selectedIndexInFiltered >= filteredEvents.length - 1 && filteredEvents.length > 0) {
                         setSelectedEventId(filteredEvents[0].id);
                       }
                       setIsPlaying((v) => !v);
                     }}
-                    aria-label={isPlaying ? "Pause autoplay" : "Play autoplay"}
-                    aria-pressed={isPlaying}
-                    title={isPlaying ? "Pause" : "Play through events automatically"}
+                    aria-label={effectiveIsPlaying ? "Pause autoplay" : "Play autoplay"}
+                    aria-pressed={effectiveIsPlaying}
+                    title={effectiveIsPlaying ? "Pause" : "Play through events automatically"}
                   >
-                    {isPlaying ? (
+                    {effectiveIsPlaying ? (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 6h2.5v12H8zM13.5 6H16v12h-2.5z" fill="currentColor"/></svg>
                     ) : (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5l11 7-11 7V5z" fill="currentColor"/></svg>
                     )}
-                    {isPlaying ? "Pause" : "Play"}
+                    {effectiveIsPlaying ? "Pause" : "Play"}
                   </button>
                   <button className="btn" onClick={() => { setIsPlaying(false); go(1); }} aria-label="Next event">
                     Next
@@ -398,7 +405,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                   <button className="btn" onClick={() => { setIsPlaying(false); goToNextMissed(); }}>
                     Next missed opportunity
                   </button>
-                  <label className="inline-flex items-center gap-2 text-xs text-[#5f6762] ml-1">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#4f4f49] ml-1">
                     <span className="whitespace-nowrap">Speed</span>
                     <select
                       value={String(playbackMs)}
@@ -413,9 +420,9 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                     </select>
                   </label>
                 </div>
-                <div className="text-xs text-[#6a726d]">
+                <div className="text-xs text-[#6f6f68]">
                   {selectedIndexInFiltered >= 0 ? `${selectedIndexInFiltered + 1} / ${filteredEvents.length}` : `0 / ${filteredEvents.length}`} events in view
-                  {isPlaying ? <span className="ml-2 text-[#1f5c3f]">• Playing</span> : null}
+                  {effectiveIsPlaying ? <span className="ml-2 text-[#1f6a45]">• Playing</span> : null}
                 </div>
               </div>
             </div>
@@ -426,10 +433,10 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
             <div className="flex items-center justify-between gap-3 mb-2">
               <div>
                 <p className="label mb-1">Match timeline</p>
-                <p className="text-xs text-[#6a726d]">Gold markers show missed opportunities. Click the track to jump.</p>
+                <p className="text-xs text-[#6f6f68]">Red markers show missed opportunities. Click the track to jump.</p>
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-[#6a726d]">
-                <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#c98a2a]"></span>missed</span>
+              <div className="flex items-center gap-2 text-[11px] text-[#6f6f68]">
+                <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#e54b2e]"></span>missed</span>
               </div>
             </div>
             <div
@@ -453,12 +460,12 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                   key={m.id}
                   title="Missed opportunity"
                   className="timeline-marker"
-                  style={{ left: `${m.pct}%`, background: "#c98a2a" }}
+                  style={{ left: `${m.pct}%`, background: "#e54b2e" }}
                   onClick={(ev) => { ev.stopPropagation(); setIsPlaying(false); setSelectedEventId(m.id); }}
                 />
               ))}
             </div>
-            <div className="flex justify-between mt-1.5 text-[10px] text-[#7a827d] font-mono">
+            <div className="flex justify-between mt-1.5 text-[10px] text-[#6f6f68] font-mono">
               <span>KO</span><span>HT</span><span>FT</span>
             </div>
           </div>
@@ -468,7 +475,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
             <div className="panel-header flex-wrap">
               <div>
                 <p className="label mb-1">Event stream</p>
-                <p className="text-xs text-[#6a726d]">Select an event to inspect its 360 context and passing options.</p>
+                <p className="text-xs text-[#6f6f68]">Select an event to inspect its 360 context and passing options.</p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} className="!w-auto !py-1.5 !text-xs">
@@ -487,13 +494,13 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 </select>
               </div>
             </div>
-            <div className="px-4 py-2 border-b border-[#e7e6e0] flex items-center gap-4 text-xs text-[#5f6762]">
+            <div className="px-4 py-2 border-b border-[#dcd8ce] flex items-center gap-4 text-xs text-[#4f4f49]">
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={onlyAnalyzable} onChange={(e) => setOnlyAnalyzable(e.target.checked)} className="!w-auto accent-[#1f5c3f]" />
+                <input type="checkbox" checked={onlyAnalyzable} onChange={(e) => setOnlyAnalyzable(e.target.checked)} className="!w-auto accent-[#e54b2e]" />
                 Only events with 360 data
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={showMissedOnly} onChange={(e) => setShowMissedOnly(e.target.checked)} className="!w-auto accent-[#a85d1a]" />
+                <input type="checkbox" checked={showMissedOnly} onChange={(e) => setShowMissedOnly(e.target.checked)} className="!w-auto accent-[#b85c1a]" />
                 Missed only
               </label>
             </div>
@@ -506,18 +513,18 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                     key={e.id}
                     data-event-id={e.id}
                     onClick={() => { setIsPlaying(false); setSelectedEventId(e.id); }}
-                    className={`w-full text-left px-4 py-2.5 border-b border-[#e7e6e0] flex items-center gap-3 hover:bg-[#f8f7f4] transition-colors ${selected ? "bg-[#f3f6f4] border-l-2 border-l-[#1f5c3f]" : "border-l-2 border-l-transparent"}`}
+                    className={`w-full text-left px-4 py-2.5 border-b border-[#dcd8ce] flex items-center gap-3 hover:bg-[#ece9e0] transition-colors ${selected ? "bg-[#ece9e0] border-l-[3px] border-l-[#e54b2e]" : "border-l-[3px] border-l-transparent"}`}
                   >
-                    <span className="font-mono text-[11px] text-[#747d77] w-[42px] shrink-0">{fmtTime(e)}</span>
-                    <span className={`w-6 h-6 rounded flex items-center justify-center text-xs shrink-0 ${e.type?.name === "Pass" ? "bg-[#f2f5f7] text-[#4f6578]" : e.type?.name === "Shot" ? "bg-[#faf6f1] text-[#8a4b12]" : "bg-[#f3f2ee] text-[#6a726d]"}`}>
+                    <span className="font-mono text-[11px] text-[#6f6f68] w-[42px] shrink-0">{fmtTime(e)}</span>
+                    <span className={`w-6 h-6 rounded flex items-center justify-center text-xs shrink-0 ${e.type?.name === "Pass" ? "bg-[#eef1f3] text-[#4e5f6d]" : e.type?.name === "Shot" ? "bg-[#fbf3e8] text-[#c45a12]" : "bg-[#eeebe2] text-[#6f6f68]"}`}>
                       {eventIcon(e.type?.name || "")}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-[#2a312d] truncate">{e.player?.name || "Unknown player"}</span>
-                        <span className="text-[11px] text-[#747d77] truncate">{e.team?.name}</span>
+                        <span className="text-sm text-[#1a1a18] truncate">{e.player?.name || "Unknown player"}</span>
+                        <span className="text-[11px] text-[#6f6f68] truncate">{e.team?.name}</span>
                       </div>
-                      <div className="text-[11px] text-[#6a726d] truncate">{eventLabel(e)}</div>
+                      <div className="text-[11px] text-[#6f6f68] truncate">{eventLabel(e)}</div>
                     </div>
                     <div className="shrink-0 flex items-center gap-1.5">
                       {a?.missed && <span className="pill pill-amber">missed</span>}
@@ -528,10 +535,10 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 );
               })}
               {filteredEvents.length > 500 && (
-                <div className="px-4 py-3 text-xs text-[#6a726d] text-center">Showing first 500 of {filteredEvents.length} events. Narrow filters to see more.</div>
+                <div className="px-4 py-3 text-xs text-[#6f6f68] text-center">Showing first 500 of {filteredEvents.length} events. Narrow filters to see more.</div>
               )}
               {filteredEvents.length === 0 && (
-                <div className="px-4 py-10 text-center text-sm text-[#6a726d]">No events match the current filters.</div>
+                <div className="px-4 py-10 text-center text-sm text-[#6f6f68]">No events match the current filters.</div>
               )}
             </div>
           </div>
@@ -539,7 +546,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
         {/* Right: Analysis panel */}
         <div className="space-y-4 min-w-0 xl:sticky xl:top-20 self-start">
           <div className="panel overflow-hidden">
-            <div className="border-b border-[#dddbd4] px-4 pt-3 flex gap-1">
+            <div className="border-b border-[#d6d2c8] px-4 pt-3 flex gap-1">
               {([
                 ["analysis", "Pass analysis"],
                 ["players", "Player report"],
@@ -548,7 +555,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 <button
                   key={id}
                   onClick={() => setActiveTab(id)}
-                  className={`px-3 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === id ? "border-[#1f5c3f] text-[#1f2421]" : "border-transparent text-[#6a726d] hover:text-[#1f2421]"}`}
+                  className={`px-3 py-3 text-[11px] font-bold tracking-[0.14em] uppercase border-b-2 transition-colors ${activeTab === id ? "border-[#e54b2e] text-[#111]" : "border-transparent text-[#6f6f68] hover:text-[#111]"}`}
                 >
                   {label}
                 </button>
@@ -557,21 +564,21 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 
             {activeTab === "analysis" && (
               <div className="p-4 space-y-4">
-                {!selectedEvent && <p className="text-sm text-[#6a726d]">Select an event to see analysis.</p>}
+                {!selectedEvent && <p className="text-sm text-[#6f6f68]">Select an event to see analysis.</p>}
 
                 {selectedEvent && !isPassEvent(selectedEvent) && (
-                  <div className="text-sm text-[#5f6762]">
-                    <p className="text-[#1f2421] font-medium mb-1">{eventLabel(selectedEvent)}</p>
+                  <div className="text-sm text-[#4f4f49]">
+                    <p className="text-[#111] font-medium mb-1">{eventLabel(selectedEvent)}</p>
                     <p>This event is not a pass. Pass analysis is available for pass events with a 360 freeze frame.</p>
                     {selectedEvent.type?.name === "Shot" && selectedEvent.shot && (
                       <div className="mt-4 grid grid-cols-2 gap-3">
-                        <div className="bg-[#fcfcfa] border border-[#e2e1db] rounded-lg p-3">
+                        <div className="bg-[#f5f2ea] border border-[#d6d2c8] p-3">
                           <div className="label mb-1">Shot outcome</div>
-                          <div className="text-base text-[#1f2421]">{selectedEvent.shot.outcome?.name}</div>
+                          <div className="text-base text-[#111]">{selectedEvent.shot.outcome?.name}</div>
                         </div>
-                        <div className="bg-[#fcfcfa] border border-[#e2e1db] rounded-lg p-3">
+                        <div className="bg-[#f5f2ea] border border-[#d6d2c8] p-3">
                           <div className="label mb-1">StatsBomb xG (recorded)</div>
-                          <div className="text-base text-[#1f2421] stat-value">{selectedEvent.shot.statsbomb_xg != null ? selectedEvent.shot.statsbomb_xg.toFixed(3) : "N/A"}</div>
+                          <div className="text-base text-[#111] stat-value">{selectedEvent.shot.statsbomb_xg != null ? selectedEvent.shot.statsbomb_xg.toFixed(3) : "N/A"}</div>
                         </div>
                       </div>
                     )}
@@ -579,17 +586,17 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 )}
 
                 {selectedEvent && isPassEvent(selectedEvent) && !selectedAnalysis && (
-                  <div className="text-sm text-[#5f6762]">
-                    <p className="text-[#1f2421] font-medium mb-2">Pass selected, but no 360 analysis available</p>
+                  <div className="text-sm text-[#4f4f49]">
+                    <p className="text-[#111] font-medium mb-2">Pass selected, but no 360 analysis available</p>
                     <p>This pass does not have a 360 freeze frame in the open-data feed, so PitchIQ cannot reconstruct nearby teammate/opponent options for it.</p>
                     <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div className="bg-[#fcfcfa] border border-[#e2e1db] rounded-lg p-3">
+                      <div className="bg-[#f5f2ea] border border-[#d6d2c8] p-3">
                         <div className="label mb-1">Recorded outcome</div>
-                        <div className="text-base text-[#1f2421]">{passCompleted(selectedEvent) ? "Completed" : (selectedEvent.pass?.outcome?.name || "Incomplete")}</div>
+                        <div className="text-base text-[#111]">{passCompleted(selectedEvent) ? "Completed" : (selectedEvent.pass?.outcome?.name || "Incomplete")}</div>
                       </div>
-                      <div className="bg-[#fcfcfa] border border-[#e2e1db] rounded-lg p-3">
+                      <div className="bg-[#f5f2ea] border border-[#d6d2c8] p-3">
                         <div className="label mb-1">Recipient</div>
-                        <div className="text-base text-[#1f2421]">{selectedEvent.pass?.recipient?.name || "—"}</div>
+                        <div className="text-base text-[#111]">{selectedEvent.pass?.recipient?.name || "—"}</div>
                       </div>
                     </div>
                   </div>
@@ -598,36 +605,36 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 {selectedAnalysis && selectedEvent && (
                   <>
                     {/* Verdict */}
-                    <div className={`rounded-lg border p-4 ${selectedAnalysis.missed ? "bg-[#fbf7f1] border-[#eadfcd]" : "bg-[#f3f8f5] border-[#d5e6dc]"}`}>
+                    <div className={`border p-4 ${selectedAnalysis.missed ? "bg-[#fbf4eb] border-[#e8d8c0]" : "bg-[#f1f7f3] border-[#c9dccf]"}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className={`text-sm font-semibold ${selectedAnalysis.missed ? "text-[#8a4b12]" : "text-[#1f5c3f]"}`}>
+                          <p className={`text-sm font-semibold ${selectedAnalysis.missed ? "text-[#c45a12]" : "text-[#1f6a45]"}`}>
                             {selectedAnalysis.missed ? "Missed higher-value option detected" : "Chosen pass compares well"}
                           </p>
-                          <p className="text-sm text-[#3f4743] mt-1 leading-6">{selectedAnalysis.summary}</p>
+                          <p className="text-sm text-[#333330] mt-1 leading-6">{selectedAnalysis.summary}</p>
                         </div>
                       </div>
                     </div>
 
                     {/* Comparison cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="bg-[#fcfcfa] border border-[#3a3420] rounded-lg p-4">
+                      <div className="bg-[#f5f2ea] border border-[#111] p-4">
                         <div className="flex items-center justify-between mb-3">
-                          <span className="label text-[#8a4b12]">Actual pass (recorded)</span>
+                          <span className="label text-[#c45a12]">Actual pass (recorded)</span>
                           <span className={`pill ${passCompleted(selectedEvent) ? "pill-green" : "pill-red"}`}>{selectedAnalysis.actual.outcomeLabel}</span>
                         </div>
                         <div className="space-y-2.5 text-sm">
                           <Row label="Target" value={selectedAnalysis.actual.receiverName || "Intended target"} />
                           <Row label="Distance" value={`${selectedAnalysis.actual.distance.toFixed(1)} m`} />
                           <Row label="Completion prob. (model)" value={pct(selectedAnalysis.actual.completionProb)} />
-                          <Row label="xT gain (model)" value={signed(selectedAnalysis.actual.xtGain, 3)} valueClass={selectedAnalysis.actual.xtGain > 0 ? "text-[#1f5c3f]" : "text-[#7a6a55]"} />
+                          <Row label="xT gain (model)" value={signed(selectedAnalysis.actual.xtGain, 3)} valueClass={selectedAnalysis.actual.xtGain > 0 ? "text-[#1f6a45]" : "text-[#7a6a55]"} />
                           <Row label="Tactical value (model)" value={selectedAnalysis.actual.tacticalValue.toFixed(2)} />
                         </div>
                       </div>
 
-                      <div className="bg-[#fcfcfa] border border-[#1f4a35] rounded-lg p-4">
+                      <div className="bg-[#f5f2ea] border border-[#111] p-4">
                         <div className="flex items-center justify-between mb-3">
-                          <span className="label text-[#1f5c3f]">Best alternative (model)</span>
+                          <span className="label text-[#1f6a45]">Best alternative (model)</span>
                           <span className="pill pill-blue">Hypothetical</span>
                         </div>
                         {selectedAlt ? (
@@ -635,32 +642,32 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                             <Row label="Target" value={selectedAlt.receiverName || "Teammate"} />
                             <Row label="Distance" value={`${selectedAlt.distance.toFixed(1)} m`} />
                             <Row label="Completion prob. (model)" value={pct(selectedAlt.completionProb)} highlight />
-                            <Row label="xT gain (model)" value={signed(selectedAlt.xtGain, 3)} valueClass={selectedAlt.xtGain > 0 ? "text-[#1f5c3f]" : "text-[#7a6a55]"} />
+                            <Row label="xT gain (model)" value={signed(selectedAlt.xtGain, 3)} valueClass={selectedAlt.xtGain > 0 ? "text-[#1f6a45]" : "text-[#7a6a55]"} />
                             <Row label="Tactical value (model)" value={selectedAlt.tacticalValue.toFixed(2)} highlight />
                           </div>
                         ) : (
-                          <p className="text-sm text-[#6a726d]">No alternative available.</p>
+                          <p className="text-sm text-[#6f6f68]">No alternative available.</p>
                         )}
                       </div>
                     </div>
 
                     {/* Delta */}
                     {selectedAlt && (
-                      <div className="bg-[#faf9f7] border border-[#e2e1db] rounded-lg p-4">
+                      <div className="bg-[#f1eee6] border border-[#d6d2c8] p-4">
                         <p className="label mb-3">Difference (alternative − actual)</p>
                         <div className="grid grid-cols-3 gap-3">
                           <Delta label="Completion" value={(selectedAlt.completionProb - selectedAnalysis.actual.completionProb) * 100} suffix=" pp" goodWhenPositive />
                           <Delta label="xT gain" value={(selectedAlt.xtGain - selectedAnalysis.actual.xtGain) * 100} suffix="" goodWhenPositive digits={2} />
                           <Delta label="Value" value={selectedAlt.tacticalValue - selectedAnalysis.actual.tacticalValue} suffix="" goodWhenPositive digits={2} />
                         </div>
-                        <p className="text-[11px] text-[#747d77] mt-3">
+                        <p className="text-[11px] text-[#6f6f68] mt-3">
                           &quot;pp&quot; = percentage points. xT delta shown in xT×100 for readability. Values are model estimates based on freeze-frame positions.
                         </p>
                       </div>
                     )}
 
                     {/* Why */}
-                    <div className="bg-[#faf9f7] border border-[#e2e1db] rounded-lg p-4">
+                    <div className="bg-[#f1eee6] border border-[#d6d2c8] p-4">
                       <p className="label mb-3">Why this alternative is rated this way</p>
                       <div className="flex flex-wrap gap-2">
                         {(selectedAlt || selectedAnalysis.actual).reasons.map((r, i) => (
@@ -682,7 +689,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <p className="label">Alternative options (ranked by model value)</p>
-                        <span className="text-[11px] text-[#747d77]">{selectedAnalysis.alternatives.length} options</span>
+                        <span className="text-[11px] text-[#6f6f68]">{selectedAnalysis.alternatives.length} options</span>
                       </div>
                       <div className="space-y-2">
                         {selectedAnalysis.alternatives.map((opt, i) => {
@@ -692,28 +699,28 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                             <button
                               key={key}
                               onClick={() => setSelectedAltKey(`${effectiveSelectedId}|${key}`)}
-                              className={`w-full text-left p-3 rounded-lg border transition-colors ${isSel ? "bg-[#f2f7f4] border-[#bfd6c9]" : "bg-[#fcfcfa] border-[#e2e1db] hover:border-[#cfcfc7]"}`}
+                              className={`w-full text-left p-3 rounded-lg border transition-colors ${isSel ? "bg-[#eef5f1] border-[#9fc0aa]" : "bg-[#f5f2ea] border-[#d6d2c8] hover:border-[#b8b4aa]"}`}
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-3">
-                                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${i === 0 ? "bg-[#e8f1ec] text-[#1f5c3f]" : "bg-[#efeeea] text-[#5f6762]"}`}>{i + 1}</span>
+                                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold ${i === 0 ? "bg-[#e8f1ec] text-[#1f6a45]" : "bg-[#ece9e0] text-[#4f4f49]"}`}>{i + 1}</span>
                                   <div>
-                                    <div className="text-sm text-[#2a312d]">{opt.receiverName || "Teammate"} <span className="text-[#747d77]">· {opt.distance.toFixed(0)}m</span></div>
-                                    <div className="text-[11px] text-[#6a726d]">{opt.reasons.slice(0, 2).join(" · ")}</div>
+                                    <div className="text-sm text-[#1a1a18]">{opt.receiverName || "Teammate"} <span className="text-[#6f6f68]">· {opt.distance.toFixed(0)}m</span></div>
+                                    <div className="text-[11px] text-[#6f6f68]">{opt.reasons.slice(0, 2).join(" · ")}</div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-4 text-right">
                                   <div>
-                                    <div className="text-[10px] text-[#747d77] uppercase tracking-wide">Complete</div>
-                                    <div className="text-sm font-medium text-[#2a312d] stat-value">{pct(opt.completionProb)}</div>
+                                    <div className="text-[10px] text-[#6f6f68] uppercase tracking-wide">Complete</div>
+                                    <div className="text-sm font-medium text-[#1a1a18] stat-value">{pct(opt.completionProb)}</div>
                                   </div>
                                   <div>
-                                    <div className="text-[10px] text-[#747d77] uppercase tracking-wide">xT gain</div>
-                                    <div className={`text-sm font-medium stat-value ${opt.xtGain > 0 ? "text-[#1f5c3f]" : "text-[#7a6a55]"}`}>{signed(opt.xtGain, 3)}</div>
+                                    <div className="text-[10px] text-[#6f6f68] uppercase tracking-wide">xT gain</div>
+                                    <div className={`text-sm font-medium stat-value ${opt.xtGain > 0 ? "text-[#1f6a45]" : "text-[#7a6a55]"}`}>{signed(opt.xtGain, 3)}</div>
                                   </div>
                                   <div>
-                                    <div className="text-[10px] text-[#747d77] uppercase tracking-wide">Value</div>
-                                    <div className="text-sm font-medium text-[#1f2421] stat-value">{opt.tacticalValue.toFixed(2)}</div>
+                                    <div className="text-[10px] text-[#6f6f68] uppercase tracking-wide">Value</div>
+                                    <div className="text-sm font-medium text-[#111] stat-value">{opt.tacticalValue.toFixed(2)}</div>
                                   </div>
                                 </div>
                               </div>
@@ -721,7 +728,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                           );
                         })}
                         {selectedAnalysis.alternatives.length === 0 && (
-                          <p className="text-sm text-[#6a726d] p-3 bg-[#fcfcfa] border border-[#e2e1db] rounded-lg">No safe alternative teammates were identified in this freeze frame.</p>
+                          <p className="text-sm text-[#6f6f68] p-3 bg-[#f5f2ea] border border-[#d6d2c8] rounded-lg">No safe alternative teammates were identified in this freeze frame.</p>
                         )}
                       </div>
                     </div>
@@ -732,14 +739,14 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 
             {activeTab === "players" && (
               <div className="p-4">
-                <p className="text-sm text-[#5f6762] mb-4">
+                <p className="text-sm text-[#4f4f49] mb-4">
                   Player passing summary based on recorded events and model estimates for passes with 360 freeze frames.
                   &quot;Missed value&quot; is cumulative (best alternative value − actual value) for flagged missed opportunities.
                 </p>
                 <div className="overflow-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-[11px] tracking-[0.06em] uppercase text-[#6a726d] border-b border-[#e2e1db]">
+                      <tr className="text-left text-[11px] tracking-[0.06em] uppercase text-[#6f6f68] border-b border-[#d6d2c8]">
                         <th className="font-semibold py-2 pr-3">Player</th>
                         <th className="font-semibold py-2 pr-3">Passes</th>
                         <th className="font-semibold py-2 pr-3">Cmp%</th>
@@ -750,18 +757,18 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                     </thead>
                     <tbody>
                       {playerStats.filter(p => teamFilter === "all" || p.teamName === teamFilter).slice(0, 20).map((p) => (
-                        <tr key={p.playerId} className="border-b border-[#e7e6e0]">
+                        <tr key={p.playerId} className="border-b border-[#dcd8ce]">
                           <td className="py-2.5 pr-3">
-                            <div className="text-[#1f2421] font-medium">{p.playerName}</div>
-                            <div className="text-[11px] text-[#747d77]">{p.teamName}</div>
+                            <div className="text-[#111] font-medium">{p.playerName}</div>
+                            <div className="text-[11px] text-[#6f6f68]">{p.teamName}</div>
                           </td>
-                          <td className="py-2.5 pr-3 stat-value text-[#3f4743]">{p.totalPasses}</td>
-                          <td className="py-2.5 pr-3 stat-value text-[#3f4743]">{p.totalPasses ? Math.round((p.completedPasses / p.totalPasses) * 100) : 0}%</td>
-                          <td className="py-2.5 pr-3 stat-value text-[#3f4743]">{p.analyzedPasses}</td>
+                          <td className="py-2.5 pr-3 stat-value text-[#333330]">{p.totalPasses}</td>
+                          <td className="py-2.5 pr-3 stat-value text-[#333330]">{p.totalPasses ? Math.round((p.completedPasses / p.totalPasses) * 100) : 0}%</td>
+                          <td className="py-2.5 pr-3 stat-value text-[#333330]">{p.analyzedPasses}</td>
                           <td className="py-2.5 pr-3">
-                            {p.missedOpportunities > 0 ? <span className="pill pill-amber">{p.missedOpportunities}</span> : <span className="text-[#747d77]">0</span>}
+                            {p.missedOpportunities > 0 ? <span className="pill pill-amber">{p.missedOpportunities}</span> : <span className="text-[#6f6f68]">0</span>}
                           </td>
-                          <td className="py-2.5 pr-3 stat-value text-[#8a4b12]">{p.totalMissedValue.toFixed(2)}</td>
+                          <td className="py-2.5 pr-3 stat-value text-[#c45a12]">{p.totalMissedValue.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -772,7 +779,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 
             {activeTab === "team" && (
               <div className="p-4 space-y-4">
-                <p className="text-sm text-[#5f6762]">
+                <p className="text-sm text-[#4f4f49]">
                   Where missed passing opportunities occurred (based on passer location at the time of the pass). 
                   Darker green = more analyzed passes; amber overlay indicates missed-opportunity concentration.
                 </p>
@@ -785,7 +792,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                 </div>
 
                 {/* Heatmap grid */}
-                <div className="bg-[#fcfcfa] border border-[#e2e1db] rounded-lg p-4">
+                <div className="bg-[#f5f2ea] border border-[#d6d2c8] p-4">
                   <div className="grid grid-cols-6 gap-1.5">
                     {heatmap.grid.map((cell, i) => {
                       const missedIntensity = cell.missed / heatmap.maxMissed;
@@ -793,15 +800,15 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                       const bg = `rgba(245, 199, 106, ${0.04 + missedIntensity * 0.55})`;
                       const border = `rgba(245, 199, 106, ${0.08 + missedIntensity * 0.35})`;
                       return (
-                        <div key={i} className="rounded-md p-2 min-h-[64px] border" style={{ background: bg, borderColor: border }}>
-                          <div className="text-[10px] text-[#6a726d]">Zone {i + 1}</div>
-                          <div className="text-sm font-semibold text-[#1f2421] stat-value">{cell.missed} <span className="text-[10px] font-normal text-[#5f6762]">missed</span></div>
-                          <div className="text-[10px] text-[#6a726d]">{cell.total} analyzed</div>
+                        <div key={i} className="p-2 min-h-[64px] border" style={{ background: bg, borderColor: border }}>
+                          <div className="text-[10px] text-[#6f6f68]">Zone {i + 1}</div>
+                          <div className="text-sm font-semibold text-[#111] stat-value">{cell.missed} <span className="text-[10px] font-normal text-[#4f4f49]">missed</span></div>
+                          <div className="text-[10px] text-[#6f6f68]">{cell.total} analyzed</div>
                         </div>
                       );
                     })}
                   </div>
-                  <div className="flex justify-between mt-2 text-[10px] text-[#7a827d]">
+                  <div className="flex justify-between mt-2 text-[10px] text-[#6f6f68]">
                     <span>← Own goal</span>
                     <span>Attacking direction →</span>
                     <span>Opponent goal →</span>
@@ -820,23 +827,23 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
                       .map((e) => {
                         const a = analyses.get(e.id)!;
                         return (
-                          <button key={e.id} onClick={() => { setSelectedEventId(e.id); setActiveTab("analysis"); }} className="w-full text-left p-3 rounded-lg bg-[#fcfcfa] border border-[#e6dccb] hover:border-[#d6c4a8] transition-colors">
+                          <button key={e.id} onClick={() => { setSelectedEventId(e.id); setActiveTab("analysis"); }} className="w-full text-left p-3 rounded-lg bg-[#f5f2ea] border border-[#e3d8c4] hover:border-[#c9b48f] transition-colors">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <div className="text-sm text-[#1f2421] font-medium">{e.player?.name} <span className="text-[#6a726d] font-normal">· {e.team?.name}</span></div>
-                                <div className="text-[11px] text-[#6a726d] mt-0.5">{fmtTime(e)} · P{e.period} · {e.pass?.recipient?.name ? `pass to ${e.pass.recipient.name}` : "pass"}</div>
-                                <div className="text-xs text-[#5f6a64] mt-1.5">{a.summary}</div>
+                                <div className="text-sm text-[#111] font-medium">{e.player?.name} <span className="text-[#6f6f68] font-normal">· {e.team?.name}</span></div>
+                                <div className="text-[11px] text-[#6f6f68] mt-0.5">{fmtTime(e)} · P{e.period} · {e.pass?.recipient?.name ? `pass to ${e.pass.recipient.name}` : "pass"}</div>
+                                <div className="text-xs text-[#5f5f58] mt-1.5">{a.summary}</div>
                               </div>
                               <div className="text-right shrink-0">
-                                <div className="text-[10px] text-[#747d77] uppercase">Value gap</div>
-                                <div className="text-base font-semibold text-[#8a4b12] stat-value">+{a.missedValue.toFixed(2)}</div>
+                                <div className="text-[10px] text-[#6f6f68] uppercase">Value gap</div>
+                                <div className="text-base font-semibold text-[#c45a12] stat-value">+{a.missedValue.toFixed(2)}</div>
                               </div>
                             </div>
                           </button>
                         );
                       })}
                     {missedEvents.filter((e) => teamFilter === "all" || e.team?.name === teamFilter).length === 0 && (
-                      <p className="text-sm text-[#6a726d] p-3 bg-[#fcfcfa] border border-[#e2e1db] rounded-lg">No missed opportunities flagged for this filter.</p>
+                      <p className="text-sm text-[#6f6f68] p-3 bg-[#f5f2ea] border border-[#d6d2c8] rounded-lg">No missed opportunities flagged for this filter.</p>
                     )}
                   </div>
                 </div>
@@ -847,17 +854,17 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
           {/* Method note */}
           <div className="panel p-4">
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 w-8 h-8 rounded-lg bg-[#f4f7f9] border border-[#d6e1ea] text-[#4f6578] flex items-center justify-center shrink-0">
+              <div className="mt-0.5 w-8 h-8 rounded-lg bg-[#f0f2f4] border border-[#ccd5dd] text-[#4e5f6d] flex items-center justify-center shrink-0">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
               </div>
               <div>
-                <p className="text-sm font-medium text-[#2a312d]">How to read this</p>
-                <p className="text-xs leading-5 text-[#5f6762] mt-1">
-                  <span className="text-[#3f4743]">Recorded</span> = what actually happened in the match data (pass outcome, recipient, locations).
-                  <span className="text-[#3f4743]"> Model estimate</span> = PitchIQ&rsquo;s calculation from the 360 freeze frame (completion probability, xT gain, tactical value).
+                <p className="text-sm font-medium text-[#1a1a18]">How to read this</p>
+                <p className="text-xs leading-5 text-[#4f4f49] mt-1">
+                  <span className="text-[#333330]">Recorded</span> = what actually happened in the match data (pass outcome, recipient, locations).
+                  <span className="text-[#333330]"> Model estimate</span> = PitchIQ&rsquo;s calculation from the 360 freeze frame (completion probability, xT gain, tactical value).
                   Alternatives are hypothetical and were not attempted.
                 </p>
-                <Link href="/model" className="inline-flex items-center gap-1 text-xs text-[#1f5c3f] mt-2 hover:underline">
+                <Link href="/model" className="inline-flex items-center gap-1 text-xs text-[#1f6a45] mt-2 hover:underline">
                   Read the full methodology
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M7 7h10v10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
                 </Link>
@@ -873,8 +880,8 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 function Row({ label, value, highlight, valueClass }: { label: string; value: string; highlight?: boolean; valueClass?: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-[#5f6762]">{label}</span>
-      <span className={`font-medium stat-value ${valueClass || (highlight ? "text-[#1f5c3f]" : "text-[#2a312d]")}`}>{value}</span>
+      <span className="text-[#4f4f49]">{label}</span>
+      <span className={`font-medium stat-value ${valueClass || (highlight ? "text-[#1f6a45]" : "text-[#1a1a18]")}`}>{value}</span>
     </div>
   );
 }
@@ -882,11 +889,11 @@ function Row({ label, value, highlight, valueClass }: { label: string; value: st
 function Delta({ label, value, suffix, goodWhenPositive, digits = 1 }: { label: string; value: number; suffix: string; goodWhenPositive: boolean; digits?: number }) {
   const good = goodWhenPositive ? value > 0.01 : value < -0.01;
   const bad = goodWhenPositive ? value < -0.01 : value > 0.01;
-  const color = good ? "text-[#1f5c3f]" : bad ? "text-[#a34238]" : "text-[#5f6762]";
+  const color = good ? "text-[#1f6a45]" : bad ? "text-[#c44a3a]" : "text-[#4f4f49]";
   const sign = value > 0 ? "+" : "";
   return (
-    <div className="bg-[#f7f6f3] rounded-md p-3 border border-[#e4e3dd]">
-      <div className="text-[10px] uppercase tracking-[0.06em] text-[#747d77] mb-1">{label}</div>
+    <div className="bg-[#efede6] p-3 border border-[#d6d2c8]">
+      <div className="text-[10px] uppercase tracking-[0.06em] text-[#6f6f68] mb-1">{label}</div>
       <div className={`text-lg font-semibold stat-value ${color}`}>{sign}{value.toFixed(digits)}{suffix}</div>
     </div>
   );

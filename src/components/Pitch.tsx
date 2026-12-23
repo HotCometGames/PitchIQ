@@ -84,7 +84,7 @@ export default function Pitch({
     <div className="w-full">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto block rounded-[4px] border border-[#587a63]"
+        className="w-full h-auto block rounded-none border border-[#111]"
         style={{ background: "#6f9a76" }}
         role="img"
         aria-label="Soccer pitch showing player positions and passing options"
@@ -151,7 +151,7 @@ export default function Pitch({
                 />
                 <circle cx={tx} cy={ty} r={isSel ? 2.1 : 1.5} fill={isSel ? "#1f6142" : "#edf7f2"} fillOpacity={isSel ? 0.95 : 0.9} stroke={isSel ? "#163f2c" : "#2f7d57"} strokeWidth="0.45" />
                 {isSel && (
-                  <text x={tx} y={ty - 3.2} fontSize="3" fill="#f7fbf9" textAnchor="middle" fontWeight="700" style={{ paintOrder: 'stroke', stroke: '#214433', strokeWidth: 0.7 }}>
+                  <text x={tx} y={ty - 3.2} fontSize="3" fill="#f5f2ea" textAnchor="middle" fontWeight="700" style={{ paintOrder: 'stroke', stroke: '#163d2a', strokeWidth: 0.8 }}>
                     ALT {Math.round(opt.completionProb * 100)}%
                   </text>
                 )}
@@ -218,11 +218,11 @@ export default function Pitch({
       </svg>
 
       {!compact && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 px-0.5 text-[11px] text-[#5f6762]">
-          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#4f86b8] border border-[#274862]"></span>Team in possession</span>
-          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#cf6a5f] border border-[#7a3a34]"></span>Opponents</span>
-          <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0 border-t-2 border-[#d59a2a]"></span>Actual pass</span>
-          <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0 border-t-2 border-dashed border-[#2f7d57]"></span>Alternative option</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 px-0.5 text-[11px] text-[#5f5f58]">
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#2f5f8a] border border-[#18344d]"></span>Team in possession</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#d96a5c] border border-[#7a3a34]"></span>Opponents</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0 border-t-2 border-[#e54b2e]"></span>Actual pass</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0 border-t-2 border-dashed border-[#1f6a45]"></span>Alternative option</span>
           <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-white border border-[#666]"></span>Ball</span>
         </div>
       )}

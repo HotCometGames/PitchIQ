@@ -115,13 +115,14 @@ export default function MatchLoader() {
 
   if (state.loading) {
     return (
-      <div className="mx-auto max-w-[1600px] px-5 py-10">
-        <div className="panel p-8">
-          <div className="flex items-center gap-4">
-            <div className="w-9 h-9 rounded-full border-2 border-[#d8d7d1] border-t-[#1f5c3f] animate-spin" />
+      <div className="mx-auto max-w-[1680px] px-5 md:px-8 py-10">
+        <div className="border border-[#111] p-8 md:p-10">
+          <div className="flex items-center gap-5">
+            <div className="w-10 h-10 border border-[#111] border-t-[#e54b2e] animate-spin" />
             <div>
-              <p className="text-[#1f2421] font-medium">Loading match data…</p>
-              <p className="text-sm text-[#6a726d] mt-1">Fetching the event stream and 360 freeze frames from StatsBomb Open Data.</p>
+              <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#6f6f68] mb-1">Loading</p>
+              <p className="text-[#111] font-medium text-lg">Loading match data</p>
+              <p className="text-sm text-[#5f5f58] mt-1">Fetching the event stream and 360 freeze frames from StatsBomb Open Data.</p>
             </div>
           </div>
         </div>
@@ -131,12 +132,13 @@ export default function MatchLoader() {
 
   if (state.error || !state.meta) {
     return (
-      <div className="mx-auto max-w-[1100px] px-5 py-10">
-        <div className="panel p-6">
-          <h1 className="text-xl font-semibold text-[#1f2421] mb-2">Could not load match</h1>
-          <p className="text-[#a34238] mb-4">{state.error || "Unknown error"}</p>
-          <p className="text-sm text-[#5f6762] mb-4">This match may not have public data available in the StatsBomb Open Data repository, or the request was blocked by the browser/network.</p>
-          <Link href="/" className="btn btn-primary">Back to match browser</Link>
+      <div className="mx-auto max-w-[1100px] px-5 md:px-8 py-10">
+        <div className="border border-[#111] p-6 md:p-8">
+          <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#e54b2e] mb-3">Error</p>
+          <h1 className="display text-[40px] md:text-[56px] text-[#111] mb-4">Could not load match</h1>
+          <p className="text-[#b83f34] mb-4 text-[15px]">{state.error || "Unknown error"}</p>
+          <p className="text-sm text-[#5f5f58] mb-6 max-w-xl leading-7">This match may not have public data available in the StatsBomb Open Data repository, or the request was blocked by the browser/network.</p>
+          <Link href="/" className="btn btn-primary">Back to match index</Link>
         </div>
       </div>
     );
