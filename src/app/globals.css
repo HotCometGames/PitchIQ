@@ -249,3 +249,165 @@ table { border-collapse: separate; border-spacing: 0; }
 @media (max-width: 768px) {
   .poster-number { font-size: clamp(64px, 18vw, 120px); }
 }
+
+/* Hero decision-loop animation */
+.hero-loop .hl-opt { stroke-dasharray: 6 5; }
+.hero-loop .hl-opt1-line,
+.hero-loop .hl-opt2-line,
+.hero-loop .hl-opt3-line {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: hl-draw 7.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+.hero-loop .hl-opt2-line { animation-name: hl-draw-d2; }
+.hero-loop .hl-opt3-line { animation-name: hl-draw-d3; }
+
+.hero-loop .hl-opt1-label,
+.hero-loop .hl-opt2-label,
+.hero-loop .hl-opt3-label {
+  opacity: 0;
+  animation: hl-fade 7.2s linear infinite;
+}
+.hero-loop .hl-opt2-label { animation-name: hl-fade-d2; }
+.hero-loop .hl-opt3-label { animation-name: hl-fade-d3; }
+
+.hero-loop .hl-played-line {
+  opacity: 0;
+  animation: hl-played 7.2s linear infinite;
+}
+.hero-loop .hl-played-tag {
+  opacity: 0;
+  animation: hl-played-tag 7.2s linear infinite;
+}
+.hero-loop .hl-best-line {
+  opacity: 0;
+  animation: hl-best 7.2s linear infinite;
+}
+.hero-loop .hl-best-tag {
+  opacity: 0;
+  animation: hl-best-tag 7.2s linear infinite;
+}
+.hero-loop .hl-readout-played {
+  opacity: 0;
+  animation: hl-readout-played 7.2s linear infinite;
+}
+.hero-loop .hl-readout-best {
+  opacity: 0;
+  animation: hl-readout-best 7.2s linear infinite;
+}
+.hero-loop .hl-ball {
+  transform-origin: 136px 168px;
+  animation: hl-ball 7.2s ease-in-out infinite;
+}
+.hero-loop .hl-scan {
+  animation: hl-scan 7.2s linear infinite;
+}
+
+@keyframes hl-draw {
+  0%, 6% { stroke-dashoffset: 180; opacity: 0; }
+  10%, 72% { stroke-dashoffset: 0; opacity: 0.45; }
+  85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes hl-draw-d2 {
+  0%, 10% { stroke-dashoffset: 180; opacity: 0; }
+  16%, 72% { stroke-dashoffset: 0; opacity: 0.45; }
+  85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes hl-draw-d3 {
+  0%, 14% { stroke-dashoffset: 180; opacity: 0; }
+  20%, 72% { stroke-dashoffset: 0; opacity: 0.35; }
+  85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes hl-fade {
+  0%, 10% { opacity: 0; }
+  14%, 72% { opacity: 1; }
+  85%, 100% { opacity: 0; }
+}
+@keyframes hl-fade-d2 {
+  0%, 14% { opacity: 0; }
+  18%, 72% { opacity: 1; }
+  85%, 100% { opacity: 0; }
+}
+@keyframes hl-fade-d3 {
+  0%, 18% { opacity: 0; }
+  22%, 72% { opacity: 1; }
+  85%, 100% { opacity: 0; }
+}
+@keyframes hl-played {
+  0%, 24% { opacity: 0; }
+  28%, 48% { opacity: 1; }
+  52%, 72% { opacity: 0.28; }
+  85%, 100% { opacity: 0; }
+}
+@keyframes hl-played-tag {
+  0%, 26% { opacity: 0; transform: translateY(2px); }
+  30%, 48% { opacity: 1; transform: translateY(0); }
+  52%, 72% { opacity: 0.45; transform: translateY(0); }
+  85%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hl-best {
+  0%, 48% { opacity: 0; }
+  54%, 86% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+@keyframes hl-best-tag {
+  0%, 50% { opacity: 0; transform: translateY(2px); }
+  55%, 86% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hl-readout-played {
+  0%, 24% { opacity: 0; transform: translateY(4px); }
+  28%, 48% { opacity: 1; transform: translateY(0); }
+  50%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hl-readout-best {
+  0%, 50% { opacity: 0; transform: translateY(4px); }
+  54%, 88% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes hl-ball {
+  0%, 100% { transform: scale(1); }
+  26% { transform: scale(1); }
+  30% { transform: scale(0.92); }
+  34% { transform: scale(1); }
+  52% { transform: scale(1); }
+  56% { transform: scale(0.92); }
+  60% { transform: scale(1); }
+}
+@keyframes hl-scan {
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.32; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-loop .hl-opt1-line,
+  .hero-loop .hl-opt2-line,
+  .hero-loop .hl-opt3-line,
+  .hero-loop .hl-opt1-label,
+  .hero-loop .hl-opt2-label,
+  .hero-loop .hl-opt3-label,
+  .hero-loop .hl-played-line,
+  .hero-loop .hl-played-tag,
+  .hero-loop .hl-best-line,
+  .hero-loop .hl-best-tag,
+  .hero-loop .hl-readout-played,
+  .hero-loop .hl-readout-best,
+  .hero-loop .hl-ball,
+  .hero-loop .hl-scan {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* Static final comparison frame */
+  .hero-loop .hl-opt1-line,
+  .hero-loop .hl-opt2-line,
+  .hero-loop .hl-opt3-line { stroke-dashoffset: 0; opacity: 0.25; }
+  .hero-loop .hl-opt1-label,
+  .hero-loop .hl-opt2-label,
+  .hero-loop .hl-opt3-label { opacity: 0.7; }
+  .hero-loop .hl-played-line { opacity: 0.35; }
+  .hero-loop .hl-played-tag { opacity: 0.7; }
+  .hero-loop .hl-best-line { opacity: 1; }
+  .hero-loop .hl-best-tag { opacity: 1; }
+  .hero-loop .hl-readout-played { opacity: 0; }
+  .hero-loop .hl-readout-best { opacity: 1; transform: none; }
+}
