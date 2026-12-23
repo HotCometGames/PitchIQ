@@ -141,7 +141,7 @@ export default function MatchAnalyzer({ meta, events, frames }: Props) {
 
   // Pick a good default event (derived, no effect)
   const effectiveSelectedId = useMemo(() => {
-    if (effectiveSelectedId && filteredEvents.some((e) => e.id === selectedEventId)) return selectedEventId;
+    if (selectedEventId && filteredEvents.some((e) => e.id === selectedEventId)) return selectedEventId;
     const missed = filteredEvents.find((e) => analyses.get(e.id)?.missed);
     const firstAnalyzed = filteredEvents.find((e) => analyses.has(e.id));
     const fallback = filteredEvents[0];
